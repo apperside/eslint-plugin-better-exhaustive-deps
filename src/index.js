@@ -1,6 +1,6 @@
 import exhaustiveDeps from './exhaustive-deps.js';
 
 export default {
-  meta: { name: 'hooks' },
-  rules: { 'exhaustive-deps': exhaustiveDeps },
+  meta: { name: 'better-react-hooks' },
+  rules: { 'better-exhaustive-deps': exhaustiveDeps },
 };
