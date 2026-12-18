@@ -1,25 +1,30 @@
 # eslint-plugin-better-exhaustive-deps
 
-La regola `exhaustive-deps` ufficiale di React per oxlint ed ESLint, con in più l'opzione
-`stableHooks`: i nomi degli hook che restituiscono valori stabili e che quindi non
-vanno richiesti tra le dipendenze.
+React's official `exhaustive-deps` rule for oxlint and ESLint, plus:
 
-## Installazione
+- **`stableHooks`**: name the hooks that return stable values, so they are no longer required
+  as dependencies.
+- **Per-variable comments**: ignore a single dependency instead of disabling the whole rule.
+- **Quick fixes** that write those comments for you.
 
-Il pacchetto non è pubblicato su npm: si installa da GitHub, nella stessa cartella in cui si
-trova `.oxlintrc.json`.
+## Installation
+
+The package is not published to npm. Install it from GitHub, in the folder that contains your
+lint configuration:
 
 ```sh
-pnpm add -D oxlint github:apperside/eslint-plugin-better-exhaustive-deps
+pnpm add -D github:apperside/eslint-plugin-better-exhaustive-deps
 ```
 
-Il lockfile blocca il commit installato. Per passare all'ultima versione:
+The lockfile pins the installed commit. To move to the latest version:
 
 ```sh
 pnpm update eslint-plugin-better-exhaustive-deps
 ```
 
-## Configurazione
+## Configuration
+
+### oxlint
 
 In `.oxlintrc.json`:
 
@@ -34,10 +39,32 @@ In `.oxlintrc.json`:
 }
 ```
 
-`"plugins"` sostituisce i plugin attivi di default: se il progetto ha già un elenco, lascia il suo.
-La regola nativa va spenta, altrimenti ogni problema viene segnalato due volte.
+`"plugins"` replaces oxlint's default plugins: if your project already has a list, keep yours.
+Turn the native rule off, otherwise every problem is reported twice.
 
-Con questa configurazione non serve elencare `router` né `push`:
+### ESLint
+
+The same package works in ESLint (tested with version 10). In `eslint.config.js`:
+
+```js
+import hooks from 'eslint-plugin-better-exhaustive-deps';
+
+export default [
+  // ...your JSX and TypeScript configuration
+  {
+    plugins: { hooks },
+    rules: {
+      'hooks/exhaustive-deps': ['warn', { stableHooks: ['useRouter', 'useDispatch'] }],
+    },
+  },
+];
+```
+
+If you also use `eslint-plugin-react-hooks`, turn `react-hooks/exhaustive-deps` off.
+
+## Stable hooks
+
+With the configuration above, neither `router` nor `push` has to be listed:
 
 ```jsx
 const router = useRouter();
@@ -49,100 +76,86 @@ useEffect(() => {
 }, []);
 ```
 
-I nomi devono corrispondere esattamente. Un valore stabile già elencato tra le dipendenze
-non viene segnalato. Resta disponibile anche l'opzione ufficiale `additionalHooks`.
+Names must match exactly. A stable value that is already listed as a dependency is not reported.
+The official `additionalHooks` option is still available.
 
-### ESLint
+## Comments
 
-Lo stesso pacchetto funziona in ESLint (provato con la versione 10). In `eslint.config.js`:
+Mark hooks as stable in a single file:
 
 ```js
-import hooks from 'eslint-plugin-better-exhaustive-deps';
-
-export default [
-  // ...la tua configurazione per JSX e TypeScript
-  {
-    plugins: { hooks },
-    rules: {
-      'hooks/exhaustive-deps': ['warn', { stableHooks: ['useRouter', 'useDispatch'] }],
-    },
-  },
-];
+// exhaustive-deps-stable-hooks useRouter, useDispatch
 ```
 
-Se usi anche `eslint-plugin-react-hooks`, spegni `react-hooks/exhaustive-deps`.
-
-## Quick fix
-
-Nell'editor, ogni dipendenza mancante propone queste correzioni:
-
-1. **Update the dependencies array**: aggiunge le dipendenze. È l'unica applicata da
-   `oxlint --fix-suggestions`.
-2. **Mark 'useRouter' as a stable hook in this file**: aggiunge in cima al file
-
-   ```js
-   // exhaustive-deps-stable-hooks useRouter
-   ```
-
-   Vale per tutto il file. Non viene proposta per gli hook di React, come `useState`.
-3. **Ignore 'router' in this dependency array**: aggiunge sopra l'array
-
-   ```js
-   // exhaustive-deps-disable-next-line router
-   ```
-
-   Vale solo per quell'array e per quella variabile: le altre vengono ancora segnalate.
-   Accetta anche proprietà, come `props.user`.
-
-La terza compare anche per le dipendenze in più ("unnecessary dependency"). Serve quando un
-valore non è usato nel codice ma deve far ricalcolare il risultato:
+Ignore specific variables in the dependency array on the next line. Other variables are still
+reported:
 
 ```js
-// exhaustive-deps-disable-next-line refreshKey -- forza il ricalcolo
+useEffect(() => {
+  router.push(id);
+  // exhaustive-deps-disable-next-line router, id -- only on mount
+}, []);
+```
+
+This also covers dependencies that are listed but not used ("unnecessary dependency"), for values
+that only exist to trigger a recalculation:
+
+```js
+// exhaustive-deps-disable-next-line refreshKey -- forces a recalculation
 const data = useMemo(() => load(id), [id, refreshKey]);
 ```
 
-I commenti si possono scrivere anche a mano, con più nomi separati da virgole e un motivo
-dopo `--`:
+- Separate names with commas. Properties such as `props.user` are accepted too.
+- Ignoring an object also ignores its properties: `user` covers `user.id`.
+- Always put the reason after `--`. Without it, every word is read as a variable name.
 
-```js
-// exhaustive-deps-disable-next-line router, id -- solo al primo render
-```
+The comments deliberately don't start with `oxlint-disable`: oxlint would consider them unused,
+and `--report-unused-disable-directives --fix` would delete them.
 
-Non iniziano con `oxlint-disable` di proposito: oxlint li considererebbe inutilizzati e
-`--report-unused-disable-directives --fix` li cancellerebbe.
+## Quick fixes
 
-## Limiti
+In the editor, a reported dependency offers:
 
-- **È stabile tutto ciò che l'hook restituisce.** Con `const [value, setValue] = useAtom()`
-  non viene più segnalato nemmeno `value`: non inserire hook che restituiscono anche dati
-  che cambiano.
-- **Valori di default:** in `const { items = [] } = useFoo()` anche `items` è considerato
-  stabile, benché `[]` sia un nuovo array a ogni render.
-- **Contano solo le chiamate dirette.** Questi valori vengono ancora segnalati:
+1. **Update the dependencies array**: adds missing dependencies and removes unnecessary ones.
+   This is the only one applied by `oxlint --fix-suggestions`.
+2. **Mark 'useRouter' as a stable hook in this file**: writes the `exhaustive-deps-stable-hooks`
+   comment at the top of the file. Not offered for React's own hooks, such as `useState`.
+3. **Ignore 'router' in this dependency array**: writes the `exhaustive-deps-disable-next-line`
+   comment above the array.
+
+## Limitations
+
+- **Everything a stable hook returns is stable.** With `const [value, setValue] = useAtom()`,
+  `value` is no longer reported either. Don't list hooks that also return changing data.
+- **Default values:** in `const { items = [] } = useFoo()`, `items` is considered stable too, even
+  though `[]` is a new array on every render.
+- **Only direct calls are recognized.** These values are still reported:
   - `const utils = trpc.useUtils()`
   - `const push = useRouter().push`
-  - `const { push } = router`, anche se `router` è stabile
-- **I quick fix modificano solo il file aperto.** Per rendere stabile un hook in tutto il
-  progetto, aggiungilo a `stableHooks` nella configurazione.
-- **Commenti non più necessari:** il plugin non segnala i propri commenti rimasti inutilizzati.
-- **Commenti `disable`:** quelli per `react-hooks/exhaustive-deps` non valgono per questa
-  regola. Usa `hooks/exhaustive-deps`.
-- **Velocità:** è più lenta della regola nativa. Su 1.500 file piccoli, con la sola regola
-  attiva: circa 0,22 s contro 0,07 s (Apple M1 Pro).
-- I plugin JS di oxlint sono in alpha: ripeti i test quando aggiorni oxlint.
+  - `const { push } = router`, even if `router` is stable
+- **Quick fixes only edit the open file.** To make a hook stable across the project, add it to
+  `stableHooks` in the configuration.
+- **Leftover comments:** the plugin doesn't report its own comments when they are no longer needed.
+- **Existing `disable` comments** for `react-hooks/exhaustive-deps` don't apply to this rule. Use
+  `hooks/exhaustive-deps`.
+- **Speed:** in oxlint it is slower than the native rule. On 1,500 small files with only this rule
+  enabled: about 0.22 s versus 0.07 s (Apple M1 Pro).
+- oxlint's JS plugins are in alpha: run the tests again when you update oxlint.
 
-## Sviluppo
+## Development
 
 ```sh
-pnpm test    # test con il vero binario oxlint
-pnpm check   # verifica che la regola sia allineata al pacchetto ufficiale installato
-pnpm sync    # rigenera src/exhaustive-deps.js
+pnpm test    # runs the tests with the real oxlint binary
+pnpm check   # checks that the rule matches the installed official package
+pnpm sync    # regenerates src/exhaustive-deps.js
 ```
 
-`src/exhaustive-deps.js` è generato: non modificarlo a mano. I commenti e i quick fix sono in
-`src/directives.js`. Per aggiornare la regola, alza la
-versione di `eslint-plugin-react-hooks`, poi esegui `pnpm sync` e `pnpm test`. Se il codice
-ufficiale è cambiato nei punti modificati, `pnpm sync` si ferma con un errore.
+`src/exhaustive-deps.js` is generated: don't edit it by hand. Comments and quick fixes live in
+`src/directives.js`.
 
-La regola deriva da `eslint-plugin-react-hooks` (Meta Platforms, licenza MIT).
+To update the rule, bump `eslint-plugin-react-hooks`, then run `pnpm sync` and `pnpm test`. If the
+official code changed around any of the patched places, `pnpm sync` stops with an error.
+
+## License
+
+MIT. The rule is derived from `eslint-plugin-react-hooks` by Meta Platforms, Inc.

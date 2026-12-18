@@ -1,43 +1,44 @@
-# Hook stabili in exhaustive-deps: design e piano
+# Stable hooks in exhaustive-deps: design and plan
 
-**Scopo:** togliere i falsi positivi di `exhaustive-deps` sugli hook custom che
-restituiscono valori stabili, senza commenti `disable` nel codice.
+**Goal:** remove `exhaustive-deps` false positives on custom hooks that return stable values,
+without `disable` comments all over the code.
 
-## Approcci considerati
+## Approaches considered
 
-- **Plugin JS per oxlint (scelto).** Oxlint resta quello ufficiale e in CI basta
-  un pacchetto. I plugin JS sono in alpha.
-- **Fork di oxc.** Regola nativa e controllo completo del language server, ma
-  servono build per ogni piattaforma e riallineamenti continui.
+- **JS plugin (chosen).** oxlint stays the official one, and CI only needs a package. oxlint's JS
+  plugins are in alpha.
+- **Fork of oxc.** Native rule and full control over the language server, but it needs builds for
+  every platform and constant realignment.
 
-## Decisioni
+## Decisions
 
-- Opzione `stableHooks`: elenco di nomi esatti, niente regex.
-- È stabile tutto ciò che l'hook restituisce: valore intero, oggetto o array destrutturato.
-- Un valore stabile già presente tra le dipendenze non viene segnalato.
-- Senza l'opzione, il comportamento è quello della regola ufficiale.
-- La regola è estratta da `eslint-plugin-react-hooks` (MIT) con uno script ripetibile,
-  che si ferma se il codice ufficiale cambia nei punti modificati.
+- `stableHooks` option: a list of exact names, no regular expressions.
+- Everything the hook returns is stable: the whole value, or a destructured object or array.
+- A stable value that is already listed as a dependency is not reported.
+- Without the option or the plugin's comments, the rule behaves like the official one.
+- The rule is extracted from `eslint-plugin-react-hooks` (MIT) with a repeatable script, which stops
+  if the official code changes around the patched places.
 
-## Fuori dalla fase 1
+## Out of scope for phase 1
 
-- Stabilità parziale (per esempio solo il setter). La lista potrà accettare oggetti in futuro.
-- Quick fix "segna come stabile".
-- Pubblicazione su npm.
+- Partial stability (for example, only the setter). The list could accept objects in the future.
+- A "mark as stable" quick fix.
+- Publishing to npm.
 
-## Piano
+## Plan
 
-1. Test end-to-end in `test/`, eseguiti con il vero binario oxlint.
-2. `scripts/sync-upstream.mjs` genera `src/exhaustive-deps.js`; `--check` verifica che sia allineato.
-3. `src/index.js` espone il plugin `hooks`.
-4. README con installazione, configurazione e limiti.
-5. Verifica come pacchetto installato in un altro progetto e nel language server.
+1. End-to-end tests in `test/`, run with the real oxlint binary.
+2. `scripts/sync-upstream.mjs` generates `src/exhaustive-deps.js`; `--check` verifies it is aligned.
+3. `src/index.js` exposes the `hooks` plugin.
+4. README with installation, configuration and limitations.
+5. Verification as a package installed in another project, and in the language server.
 
-## Fase 2: quick fix
+## Phase 2: quick fixes
 
-- "Segna come stabile" scrive `// exhaustive-deps-stable-hooks <hook>` in cima al file: un
-  plugin JS può modificare solo il file aperto, non la configurazione.
-- "Ignora variabile" scrive `// exhaustive-deps-disable-next-line <variabile>` sopra l'array.
-- **Scartato `oxlint-disable-next-line hooks/exhaustive-deps(variabile)`:** oxlint non lo
-  applica e, con `--report-unused-disable-directives --fix`, lo cancella.
-- La correzione delle dipendenze resta la prima, perché `--fix-suggestions` applica solo quella.
+- "Mark as stable" writes `// exhaustive-deps-stable-hooks <hook>` at the top of the file: a JS
+  plugin can only edit the open file, not the configuration.
+- "Ignore variable" writes `// exhaustive-deps-disable-next-line <variable>` above the array. It
+  covers both missing and unnecessary dependencies.
+- **Rejected: `oxlint-disable-next-line hooks/exhaustive-deps(variable)`.** oxlint doesn't apply it
+  and, with `--report-unused-disable-directives --fix`, deletes it.
+- Updating the dependencies stays first, because `--fix-suggestions` only applies the first one.
