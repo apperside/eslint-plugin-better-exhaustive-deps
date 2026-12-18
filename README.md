@@ -1,6 +1,6 @@
-# oxlint-plugin-better-exhaustive-deps
+# eslint-plugin-better-exhaustive-deps
 
-La regola `exhaustive-deps` ufficiale di React per oxlint, con in più l'opzione
+La regola `exhaustive-deps` ufficiale di React per oxlint ed ESLint, con in più l'opzione
 `stableHooks`: i nomi degli hook che restituiscono valori stabili e che quindi non
 vanno richiesti tra le dipendenze.
 
@@ -10,13 +10,13 @@ Il pacchetto non è pubblicato su npm: si installa da GitHub, nella stessa carte
 trova `.oxlintrc.json`.
 
 ```sh
-pnpm add -D oxlint github:apperside/oxlint-plugin-better-exhaustive-deps
+pnpm add -D oxlint github:apperside/eslint-plugin-better-exhaustive-deps
 ```
 
 Il lockfile blocca il commit installato. Per passare all'ultima versione:
 
 ```sh
-pnpm update oxlint-plugin-better-exhaustive-deps
+pnpm update eslint-plugin-better-exhaustive-deps
 ```
 
 ## Configurazione
@@ -26,7 +26,7 @@ In `.oxlintrc.json`:
 ```json
 {
   "plugins": ["react"],
-  "jsPlugins": ["oxlint-plugin-better-exhaustive-deps"],
+  "jsPlugins": ["eslint-plugin-better-exhaustive-deps"],
   "rules": {
     "react/exhaustive-deps": "off",
     "hooks/exhaustive-deps": ["warn", { "stableHooks": ["useRouter", "useDispatch"] }]
@@ -51,6 +51,26 @@ useEffect(() => {
 
 I nomi devono corrispondere esattamente. Un valore stabile già elencato tra le dipendenze
 non viene segnalato. Resta disponibile anche l'opzione ufficiale `additionalHooks`.
+
+### ESLint
+
+Lo stesso pacchetto funziona in ESLint (provato con la versione 10). In `eslint.config.js`:
+
+```js
+import hooks from 'eslint-plugin-better-exhaustive-deps';
+
+export default [
+  // ...la tua configurazione per JSX e TypeScript
+  {
+    plugins: { hooks },
+    rules: {
+      'hooks/exhaustive-deps': ['warn', { stableHooks: ['useRouter', 'useDispatch'] }],
+    },
+  },
+];
+```
+
+Se usi anche `eslint-plugin-react-hooks`, spegni `react-hooks/exhaustive-deps`.
 
 ## Quick fix
 

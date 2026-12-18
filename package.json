@@ -1,8 +1,8 @@
 {
-  "name": "oxlint-plugin-better-exhaustive-deps",
-  "version": "0.4.0",
+  "name": "eslint-plugin-better-exhaustive-deps",
+  "version": "0.5.0",
   "private": true,
-  "description": "react-hooks/exhaustive-deps for oxlint, with a configurable list of stable hooks",
+  "description": "react-hooks/exhaustive-deps for oxlint and ESLint, with a configurable list of stable hooks",
   "license": "MIT",
   "type": "module",
   "exports": "./src/index.js",
