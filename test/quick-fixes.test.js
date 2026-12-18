@@ -25,7 +25,7 @@ const reports = (name, code, message, suggestions) => ({
   errors: [{ message, suggestions: suggestions.map(([desc, output]) => ({ desc, output })) }],
 });
 
-tester.run('directives', plugin.rules['better-exhaustive-deps'], {
+tester.run('directives', plugin.rules['exhaustive-deps'], {
   valid: [
     { name: 'stable hooks comment', code: `// exhaustive-deps-stable-hooks useFoo, useRouter\n${ROUTER}` },
     { name: 'stable hooks block comment with a reason', code: `/* exhaustive-deps-stable-hooks useRouter -- never changes */\n${ROUTER}` },

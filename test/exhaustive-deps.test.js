@@ -22,7 +22,7 @@ async function lint(body, { options, args = [], file = 'App.jsx' } = {}) {
       plugins: [],
       categories: { correctness: 'off' },
       jsPlugins: [PLUGIN],
-      rules: { 'better-react-hooks/better-exhaustive-deps': rule },
+      rules: { 'hooks/exhaustive-deps': rule },
     };
     await writeFile(join(dir, '.oxlintrc.json'), JSON.stringify(config));
     await writeFile(join(dir, file), `function App({ id }) {\n${body}\n}\n`);

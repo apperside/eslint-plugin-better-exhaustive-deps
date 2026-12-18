@@ -29,7 +29,7 @@ In `.oxlintrc.json`:
   "jsPlugins": ["oxlint-plugin-better-exhaustive-deps"],
   "rules": {
     "react/exhaustive-deps": "off",
-    "better-react-hooks/better-exhaustive-deps": ["warn", { "stableHooks": ["useRouter", "useDispatch"] }]
+    "hooks/exhaustive-deps": ["warn", { "stableHooks": ["useRouter", "useDispatch"] }]
   }
 }
 ```
@@ -99,7 +99,7 @@ Non iniziano con `oxlint-disable` di proposito: oxlint li considererebbe inutili
   progetto, aggiungilo a `stableHooks` nella configurazione.
 - **Commenti non più necessari:** il plugin non segnala i propri commenti rimasti inutilizzati.
 - **Commenti `disable`:** quelli per `react-hooks/exhaustive-deps` non valgono per questa
-  regola. Usa `better-react-hooks/better-exhaustive-deps`.
+  regola. Usa `hooks/exhaustive-deps`.
 - **Velocità:** è più lenta della regola nativa. Su 1.500 file piccoli, con la sola regola
   attiva: circa 0,22 s contro 0,07 s (Apple M1 Pro).
 - I plugin JS di oxlint sono in alpha: ripeti i test quando aggiorni oxlint.
