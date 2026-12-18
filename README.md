@@ -1,7 +1,30 @@
 # eslint-plugin-better-exhaustive-deps
 
-React's official `exhaustive-deps` rule for oxlint and ESLint, with **richer quick fixes** and
-configurable **stable hooks**.
+React's official `exhaustive-deps` rule for oxlint and ESLint, with the option to **ignore custom
+hooks** and **richer quick fixes**.
+
+## Ignore custom hooks
+
+The official rule knows that `useRef` and the setter from `useState` are stable, but not your own
+hooks. List them once in `stableHooks`:
+
+```json
+"hooks/exhaustive-deps": ["warn", { "stableHooks": ["useRouter"] }]
+```
+
+and what they return is no longer required as a dependency:
+
+```jsx
+const router = useRouter();
+const { push } = useRouter();
+
+useEffect(() => {
+  router.refresh();
+  push('/home');
+}, []); // no warning
+```
+
+Names must match exactly. You can still list a stable value as a dependency: it is not reported.
 
 ## Richer quick fixes
 
@@ -27,7 +50,7 @@ This plugin also lets you mark the hook as stable, or ignore just that variable:
 React's own hooks such as `useState`. "Ignore" also works for dependencies that are listed but not
 used. On the command line, `--fix-suggestions` in oxlint only applies the first one.
 
-To make a hook stable across the whole project, list it once in [`stableHooks`](#configuration).
+To make a hook stable across the whole project, use [`stableHooks`](#ignore-custom-hooks) instead.
 
 ## Installation
 
@@ -84,22 +107,7 @@ export default [
 
 If you also use `eslint-plugin-react-hooks`, turn `react-hooks/exhaustive-deps` off.
 
-## Stable hooks
-
-With the configuration above, neither `router` nor `push` has to be listed:
-
-```jsx
-const router = useRouter();
-const { push } = useRouter();
-
-useEffect(() => {
-  router.refresh();
-  push('/home');
-}, []);
-```
-
-Names must match exactly. A stable value that is already listed as a dependency is not reported.
-The official `additionalHooks` option is still available.
+The official `additionalHooks` option is still available in both.
 
 ## Comments
 
