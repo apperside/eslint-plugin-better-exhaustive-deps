@@ -2,7 +2,7 @@
   "name": "eslint-plugin-better-exhaustive-deps",
   "version": "0.5.0",
   "private": true,
-  "description": "React's exhaustive-deps rule for oxlint and ESLint, with richer quick fixes: mark hooks as stable or ignore a single dependency",
+  "description": "React's exhaustive-deps rule for ESLint (also works in oxlint): ignore custom hooks, plus richer quick fixes",
   "license": "MIT",
   "type": "module",
   "exports": "./src/index.js",

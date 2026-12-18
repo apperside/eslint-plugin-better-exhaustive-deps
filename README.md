@@ -1,7 +1,7 @@
 # eslint-plugin-better-exhaustive-deps
 
-React's official `exhaustive-deps` rule for oxlint and ESLint, with the option to **ignore custom
-hooks** and **richer quick fixes**.
+An ESLint plugin with React's official `exhaustive-deps` rule, plus the option to **ignore custom
+hooks** and **richer quick fixes**. It also works in [oxlint](#oxlint).
 
 ## Ignore custom hooks
 
@@ -69,27 +69,9 @@ pnpm update eslint-plugin-better-exhaustive-deps
 
 ## Configuration
 
-### oxlint
-
-In `.oxlintrc.json`:
-
-```json
-{
-  "plugins": ["react"],
-  "jsPlugins": ["eslint-plugin-better-exhaustive-deps"],
-  "rules": {
-    "react/exhaustive-deps": "off",
-    "hooks/exhaustive-deps": ["warn", { "stableHooks": ["useRouter", "useDispatch"] }]
-  }
-}
-```
-
-`"plugins"` replaces oxlint's default plugins: if your project already has a list, keep yours.
-Turn the native rule off, otherwise every problem is reported twice.
-
 ### ESLint
 
-The same package works in ESLint (tested with version 10). In `eslint.config.js`:
+In `eslint.config.js` (tested with ESLint 10):
 
 ```js
 import hooks from 'eslint-plugin-better-exhaustive-deps';
@@ -106,6 +88,24 @@ export default [
 ```
 
 If you also use `eslint-plugin-react-hooks`, turn `react-hooks/exhaustive-deps` off.
+
+### oxlint
+
+The same package works in oxlint, through its JS plugins. In `.oxlintrc.json`:
+
+```json
+{
+  "plugins": ["react"],
+  "jsPlugins": ["eslint-plugin-better-exhaustive-deps"],
+  "rules": {
+    "react/exhaustive-deps": "off",
+    "hooks/exhaustive-deps": ["warn", { "stableHooks": ["useRouter", "useDispatch"] }]
+  }
+}
+```
+
+`"plugins"` replaces oxlint's default plugins: if your project already has a list, keep yours.
+Turn the native rule off, otherwise every problem is reported twice.
 
 The official `additionalHooks` option is still available in both.
 
