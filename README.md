@@ -1,4 +1,4 @@
-# oxlint-plugin-stable-hooks
+# oxlint-plugin-better-exhaustive-deps
 
 La regola `exhaustive-deps` ufficiale di React per oxlint, con in più l'opzione
 `stableHooks`: i nomi degli hook che restituiscono valori stabili e che quindi non
@@ -6,20 +6,18 @@ vanno richiesti tra le dipendenze.
 
 ## Installazione
 
-Il pacchetto non è pubblicato su npm. Crea l'archivio da questa cartella:
+Il pacchetto non è pubblicato su npm: si installa da GitHub, nella stessa cartella in cui si
+trova `.oxlintrc.json`.
 
 ```sh
-pnpm install
-pnpm pack
+pnpm add -D oxlint github:apperside/oxlint-plugin-better-exhaustive-deps
 ```
 
-Poi, nel progetto che lo usa:
+Il lockfile blocca il commit installato. Per passare all'ultima versione:
 
 ```sh
-pnpm add -D /percorso/oxlint-plugin-stable-hooks-0.1.0.tgz
+pnpm update oxlint-plugin-better-exhaustive-deps
 ```
-
-Per usarlo anche in CI, l'archivio deve stare nel repository del progetto.
 
 ## Configurazione
 
@@ -28,7 +26,7 @@ In `.oxlintrc.json`:
 ```json
 {
   "plugins": ["react"],
-  "jsPlugins": ["oxlint-plugin-stable-hooks"],
+  "jsPlugins": ["oxlint-plugin-better-exhaustive-deps"],
   "rules": {
     "react/exhaustive-deps": "off",
     "hooks/exhaustive-deps": ["warn", { "stableHooks": ["useRouter", "useDispatch"] }]

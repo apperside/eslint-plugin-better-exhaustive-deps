@@ -1,5 +1,5 @@
 {
-  "name": "oxlint-plugin-stable-hooks",
+  "name": "oxlint-plugin-better-exhaustive-deps",
   "version": "0.1.0",
   "private": true,
   "description": "react-hooks/exhaustive-deps for oxlint, with a configurable list of stable hooks",
