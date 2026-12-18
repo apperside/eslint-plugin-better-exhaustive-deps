@@ -440,9 +440,11 @@ const rule$1 = {
                 });
             }
             const stableDependencies = new Set();
-            directives.getIgnoredDependencies(declaredDependenciesNode).forEach(key => {
+            const ignoredDependencies = directives.getIgnoredDependencies(declaredDependenciesNode);
+            ignoredDependencies.forEach(key => {
                 stableDependencies.add(key);
             });
+            const isIgnored = (key) => ignoredDependencies.some(ignored => key === ignored || key.startsWith(ignored + '.'));
             dependencies.forEach(({ isStable, references }, key) => {
                 if (isStable) {
                     stableDependencies.add(key);
@@ -619,6 +621,7 @@ const rule$1 = {
                 });
             }
             const { suggestedDependencies, unnecessaryDependencies, missingDependencies, duplicateDependencies, } = collectRecommendations({
+                isIgnored,
                 dependencies,
                 declaredDependencies,
                 stableDependencies,
@@ -680,10 +683,11 @@ const rule$1 = {
             if (!isEffect && missingDependencies.size > 0) {
                 suggestedDeps = collectRecommendations({
                     dependencies,
-                    declaredDependencies: [],
+                    declaredDependencies: declaredDependencies.filter(({ key }) => isIgnored(key)),
                     stableDependencies,
                     externalDependencies,
                     isEffect,
+                    isIgnored,
                 }).suggestedDependencies;
             }
             function areDeclaredDepsAlphabetized() {
@@ -923,9 +927,9 @@ const rule$1 = {
                             return fixer.replaceText(declaredDependenciesNode, `[${suggestedDeps.map(formatDependency).join(', ')}]`);
                         },
                     },
-                    ...directives.suggest(new Map(Array.from(missingDependencies, key => [
+                    ...directives.suggest(new Map(Array.from(missingDependencies.size > 0 ? missingDependencies : unnecessaryDependencies, key => [
                         formatDependency(key),
-                        dependencies.get(key).references[0].resolved,
+                        dependencies.get(key)?.references[0].resolved,
                     ])), declaredDependenciesNode),
                 ],
             });
@@ -1065,7 +1069,7 @@ const rule$1 = {
         };
     },
 };
-function collectRecommendations({ dependencies, declaredDependencies, stableDependencies, externalDependencies, isEffect, }) {
+function collectRecommendations({ dependencies, declaredDependencies, stableDependencies, externalDependencies, isEffect, isIgnored = () => false, }) {
     const depTree = createDepTree();
     function createDepTree() {
         return {
@@ -1138,7 +1142,7 @@ function collectRecommendations({ dependencies, declaredDependencies, stableDepe
     const unnecessaryDependencies = new Set();
     const duplicateDependencies = new Set();
     declaredDependencies.forEach(({ key }) => {
-        if (satisfyingDependencies.has(key)) {
+        if (satisfyingDependencies.has(key) || isIgnored(key)) {
             if (suggestedDependencies.indexOf(key) === -1) {
                 suggestedDependencies.push(key);
             }

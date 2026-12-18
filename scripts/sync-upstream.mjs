@@ -31,6 +31,11 @@ function insertBefore(source, anchor, addition) {
   return source.slice(0, start) + addition + source.slice(start);
 }
 
+function replace(source, text, replacement) {
+  const start = indexOfUnique(source, text);
+  return source.slice(0, start) + replacement + source.slice(start + text.length);
+}
+
 const start = indexOfUnique(bundle, "const SETTINGS_KEY = 'react-hooks';");
 const end = indexOfUnique(bundle, '\nvar commonjsGlobal =');
 let rule = bundle.slice(start, end).trimEnd();
@@ -71,9 +76,11 @@ rule = insertAfter(
   rule,
   `            const stableDependencies = new Set();
 `,
-  `            directives.getIgnoredDependencies(declaredDependenciesNode).forEach(key => {
+  `            const ignoredDependencies = directives.getIgnoredDependencies(declaredDependenciesNode);
+            ignoredDependencies.forEach(key => {
                 stableDependencies.add(key);
             });
+            const isIgnored = (key) => ignoredDependencies.some(ignored => key === ignored || key.startsWith(ignored + '.'));
 `,
 );
 rule = insertAfter(
@@ -82,10 +89,46 @@ rule = insertAfter(
                         },
                     },
 `,
-  `                    ...directives.suggest(new Map(Array.from(missingDependencies, key => [
+  `                    ...directives.suggest(new Map(Array.from(missingDependencies.size > 0 ? missingDependencies : unnecessaryDependencies, key => [
                         formatDependency(key),
-                        dependencies.get(key).references[0].resolved,
+                        dependencies.get(key)?.references[0].resolved,
                     ])), declaredDependenciesNode),
+`,
+);
+// Ignored dependencies may also be listed without being used.
+rule = replace(
+  rule,
+  'externalDependencies, isEffect, }) {',
+  'externalDependencies, isEffect, isIgnored = () => false, }) {',
+);
+rule = replace(
+  rule,
+  `        if (satisfyingDependencies.has(key)) {
+`,
+  `        if (satisfyingDependencies.has(key) || isIgnored(key)) {
+`,
+);
+rule = insertAfter(
+  rule,
+  `duplicateDependencies, } = collectRecommendations({
+`,
+  `                isIgnored,
+`,
+);
+rule = replace(
+  rule,
+  `                    declaredDependencies: [],
+                    stableDependencies,
+                    externalDependencies,
+                    isEffect,
+                }).suggestedDependencies;
+`,
+  `                    declaredDependencies: declaredDependencies.filter(({ key }) => isIgnored(key)),
+                    stableDependencies,
+                    externalDependencies,
+                    isEffect,
+                    isIgnored,
+                }).suggestedDependencies;
 `,
 );
 rule = insertBefore(

@@ -54,6 +54,33 @@ function App() { const handler = useHandler(); useEffect(handler, []); }`,
   useEffect(handler, []);
 }`,
     },
+    {
+      name: 'ignored unnecessary dependency in useMemo and useCallback',
+      code: `function App({ id, refreshKey }) {
+  // exhaustive-deps-disable-next-line refreshKey -- recompute on demand
+  useMemo(() => load(id), [id, refreshKey]);
+  // exhaustive-deps-disable-next-line refreshKey
+  useCallback(() => load(id), [refreshKey, id]);
+}`,
+    },
+    {
+      name: 'ignored unnecessary property, by object or by path',
+      code: `function App({ id, user }) {
+  // exhaustive-deps-disable-next-line user
+  useMemo(() => load(id), [id, user.version]);
+  // exhaustive-deps-disable-next-line user.version
+  useMemo(() => load(id), [id, user?.version]);
+}`,
+    },
+    {
+      name: 'ignored outer scope value and ref in an effect',
+      code: `let outer = 1;
+function App() {
+  const ref = useRef(null);
+  // exhaustive-deps-disable-next-line outer, ref.current
+  useEffect(() => { log(); }, [outer, ref.current]);
+}`,
+    },
   ],
   invalid: [
     reports('offers both quick fixes after the default one', ROUTER, /missing dependency: 'router'/, [
@@ -175,6 +202,41 @@ function App({ id }) {
       [
         [deps('id'), `function App({ id }) {\n  // exhaustive-deps-disable-next-line id\n  useEffect(() => { log(id); }, []);\n  useEffect(() => { log(id); }, [id]);\n}`],
         [ignore('id'), `function App({ id }) {\n  // exhaustive-deps-disable-next-line id\n  useEffect(() => { log(id); }, []);\n  // exhaustive-deps-disable-next-line id\n  useEffect(() => { log(id); }, []);\n}`],
+      ],
+    ),
+    reports(
+      'offers to ignore an unnecessary dependency',
+      `function App({ id, refreshKey }) {
+  useMemo(() => load(id), [id, refreshKey]);
+}`,
+      /unnecessary dependency: 'refreshKey'/,
+      [
+        [deps('id'), `function App({ id, refreshKey }) {\n  useMemo(() => load(id), [id]);\n}`],
+        [ignore('refreshKey'), `function App({ id, refreshKey }) {\n  // exhaustive-deps-disable-next-line refreshKey\n  useMemo(() => load(id), [id, refreshKey]);\n}`],
+      ],
+    ),
+    reports(
+      'still reports other unnecessary dependencies, and keeps the ignored one',
+      `function App({ id, refreshKey, other }) {
+  // exhaustive-deps-disable-next-line refreshKey
+  useMemo(() => load(id), [id, refreshKey, other]);
+}`,
+      /unnecessary dependency: 'other'/,
+      [
+        [deps('id, refreshKey'), `function App({ id, refreshKey, other }) {\n  // exhaustive-deps-disable-next-line refreshKey\n  useMemo(() => load(id), [id, refreshKey]);\n}`],
+        [ignore('other'), `function App({ id, refreshKey, other }) {\n  // exhaustive-deps-disable-next-line refreshKey, other\n  useMemo(() => load(id), [id, refreshKey, other]);\n}`],
+      ],
+    ),
+    reports(
+      'adding a missing dependency keeps the ignored unnecessary one',
+      `function App({ id, refreshKey }) {
+  // exhaustive-deps-disable-next-line refreshKey
+  useMemo(() => load(id), [refreshKey]);
+}`,
+      /missing dependency: 'id'/,
+      [
+        [deps('id, refreshKey'), `function App({ id, refreshKey }) {\n  // exhaustive-deps-disable-next-line refreshKey\n  useMemo(() => load(id), [id, refreshKey]);\n}`],
+        [ignore('id'), `function App({ id, refreshKey }) {\n  // exhaustive-deps-disable-next-line refreshKey, id\n  useMemo(() => load(id), [refreshKey]);\n}`],
       ],
     ),
   ],

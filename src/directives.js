@@ -143,12 +143,12 @@ export function createDirectives(sourceCode, configuredStableHooks = []) {
   return {
     stableHooks,
     getIgnoredDependencies,
-    /** `missing` maps each missing dependency to the variable it starts from. */
-    suggest(missing, dependenciesNode) {
-      const hookNames = new Set([...missing.values()].map(getHookName));
+    /** `reported` maps each reported dependency to the variable it starts from, if it's used. */
+    suggest(reported, dependenciesNode) {
+      const hookNames = new Set([...reported.values()].map(getHookName));
       return [
         ...[...hookNames].filter((name) => name && !REACT_HOOKS.has(name)).map(suggestStableHook),
-        ...[...missing.keys()].sort().flatMap((name) => suggestIgnore(name, dependenciesNode)),
+        ...[...reported.keys()].sort().flatMap((name) => suggestIgnore(name, dependenciesNode)),
       ];
     },
     /** For `useEffect(callback, [])`, where `callback` is not an inline function. */

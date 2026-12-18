@@ -71,8 +71,16 @@ Nell'editor, ogni dipendenza mancante propone queste correzioni:
    // exhaustive-deps-disable-next-line router
    ```
 
-   Vale solo per quell'array e per quella variabile: le altre dipendenze mancanti vengono
-   ancora segnalate. Accetta anche proprietà, come `props.user`.
+   Vale solo per quell'array e per quella variabile: le altre vengono ancora segnalate.
+   Accetta anche proprietà, come `props.user`.
+
+La terza compare anche per le dipendenze in più ("unnecessary dependency"). Serve quando un
+valore non è usato nel codice ma deve far ricalcolare il risultato:
+
+```js
+// exhaustive-deps-disable-next-line refreshKey -- forza il ricalcolo
+const data = useMemo(() => load(id), [id, refreshKey]);
+```
 
 I commenti si possono scrivere anche a mano, con più nomi separati da virgole e un motivo
 dopo `--`:
