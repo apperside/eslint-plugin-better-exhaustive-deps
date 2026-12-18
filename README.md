@@ -1,11 +1,33 @@
 # eslint-plugin-better-exhaustive-deps
 
-React's official `exhaustive-deps` rule for oxlint and ESLint, plus:
+React's official `exhaustive-deps` rule for oxlint and ESLint, with **richer quick fixes** and
+configurable **stable hooks**.
 
-- **`stableHooks`**: name the hooks that return stable values, so they are no longer required
-  as dependencies.
-- **Per-variable comments**: ignore a single dependency instead of disabling the whole rule.
-- **Quick fixes** that write those comments for you.
+## Richer quick fixes
+
+For a missing or unnecessary dependency, the official rule offers a single fix: rewrite the array.
+This plugin also lets you mark the hook as stable, or ignore just that variable:
+
+```text
+⚠ React Hook useEffect has a missing dependency: 'router'.
+
+  Quick fix
+  ├─ Update the dependencies array to be: [router]
+  ├─ Mark 'useRouter' as a stable hook in this file      ← new
+  └─ Ignore 'router' in this dependency array            ← new
+```
+
+| Quick fix | What it does |
+|---|---|
+| **Update the dependencies array** | Adds missing dependencies and removes unnecessary ones, like the official rule. |
+| **Mark as a stable hook** | Adds `// exhaustive-deps-stable-hooks useRouter` at the top of the file. The hook's values are no longer required anywhere in that file. |
+| **Ignore in this dependency array** | Adds `// exhaustive-deps-disable-next-line router` above the array. Every other variable is still checked, unlike with a regular `disable` comment. |
+
+"Mark as a stable hook" is offered when the variable comes directly from a custom hook, not from
+React's own hooks such as `useState`. "Ignore" also works for dependencies that are listed but not
+used. On the command line, `--fix-suggestions` in oxlint only applies the first one.
+
+To make a hook stable across the whole project, list it once in [`stableHooks`](#configuration).
 
 ## Installation
 
@@ -81,6 +103,8 @@ The official `additionalHooks` option is still available.
 
 ## Comments
 
+The quick fixes write these comments for you, but you can also write them by hand.
+
 Mark hooks as stable in a single file:
 
 ```js
@@ -111,17 +135,6 @@ const data = useMemo(() => load(id), [id, refreshKey]);
 
 The comments deliberately don't start with `oxlint-disable`: oxlint would consider them unused,
 and `--report-unused-disable-directives --fix` would delete them.
-
-## Quick fixes
-
-In the editor, a reported dependency offers:
-
-1. **Update the dependencies array**: adds missing dependencies and removes unnecessary ones.
-   This is the only one applied by `oxlint --fix-suggestions`.
-2. **Mark 'useRouter' as a stable hook in this file**: writes the `exhaustive-deps-stable-hooks`
-   comment at the top of the file. Not offered for React's own hooks, such as `useState`.
-3. **Ignore 'router' in this dependency array**: writes the `exhaustive-deps-disable-next-line`
-   comment above the array.
 
 ## Limitations
 
