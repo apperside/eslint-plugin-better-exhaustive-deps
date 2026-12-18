@@ -32,3 +32,12 @@ restituiscono valori stabili, senza commenti `disable` nel codice.
 3. `src/index.js` espone il plugin `hooks`.
 4. README con installazione, configurazione e limiti.
 5. Verifica come pacchetto installato in un altro progetto e nel language server.
+
+## Fase 2: quick fix
+
+- "Segna come stabile" scrive `// exhaustive-deps-stable-hooks <hook>` in cima al file: un
+  plugin JS può modificare solo il file aperto, non la configurazione.
+- "Ignora variabile" scrive `// exhaustive-deps-disable-next-line <variabile>` sopra l'array.
+- **Scartato `oxlint-disable-next-line hooks/exhaustive-deps(variabile)`:** oxlint non lo
+  applica e, con `--report-unused-disable-directives --fix`, lo cancella.
+- La correzione delle dipendenze resta la prima, perché `--fix-suggestions` applica solo quella.

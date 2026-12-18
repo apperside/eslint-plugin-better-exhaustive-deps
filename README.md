@@ -52,6 +52,38 @@ useEffect(() => {
 I nomi devono corrispondere esattamente. Un valore stabile già elencato tra le dipendenze
 non viene segnalato. Resta disponibile anche l'opzione ufficiale `additionalHooks`.
 
+## Quick fix
+
+Nell'editor, ogni dipendenza mancante propone queste correzioni:
+
+1. **Update the dependencies array**: aggiunge le dipendenze. È l'unica applicata da
+   `oxlint --fix-suggestions`.
+2. **Mark 'useRouter' as a stable hook in this file**: aggiunge in cima al file
+
+   ```js
+   // exhaustive-deps-stable-hooks useRouter
+   ```
+
+   Vale per tutto il file. Non viene proposta per gli hook di React, come `useState`.
+3. **Ignore 'router' in this dependency array**: aggiunge sopra l'array
+
+   ```js
+   // exhaustive-deps-disable-next-line router
+   ```
+
+   Vale solo per quell'array e per quella variabile: le altre dipendenze mancanti vengono
+   ancora segnalate. Accetta anche proprietà, come `props.user`.
+
+I commenti si possono scrivere anche a mano, con più nomi separati da virgole e un motivo
+dopo `--`:
+
+```js
+// exhaustive-deps-disable-next-line router, id -- solo al primo render
+```
+
+Non iniziano con `oxlint-disable` di proposito: oxlint li considererebbe inutilizzati e
+`--report-unused-disable-directives --fix` li cancellerebbe.
+
 ## Limiti
 
 - **È stabile tutto ciò che l'hook restituisce.** Con `const [value, setValue] = useAtom()`
@@ -63,6 +95,9 @@ non viene segnalato. Resta disponibile anche l'opzione ufficiale `additionalHook
   - `const utils = trpc.useUtils()`
   - `const push = useRouter().push`
   - `const { push } = router`, anche se `router` è stabile
+- **I quick fix modificano solo il file aperto.** Per rendere stabile un hook in tutto il
+  progetto, aggiungilo a `stableHooks` nella configurazione.
+- **Commenti non più necessari:** il plugin non segnala i propri commenti rimasti inutilizzati.
 - **Commenti `disable`:** quelli per `react-hooks/exhaustive-deps` non valgono per questa
   regola. Usa `hooks/exhaustive-deps`.
 - **Velocità:** è più lenta della regola nativa. Su 1.500 file piccoli, con la sola regola
@@ -77,7 +112,8 @@ pnpm check   # verifica che la regola sia allineata al pacchetto ufficiale insta
 pnpm sync    # rigenera src/exhaustive-deps.js
 ```
 
-`src/exhaustive-deps.js` è generato: non modificarlo a mano. Per aggiornare la regola, alza la
+`src/exhaustive-deps.js` è generato: non modificarlo a mano. I commenti e i quick fix sono in
+`src/directives.js`. Per aggiornare la regola, alza la
 versione di `eslint-plugin-react-hooks`, poi esegui `pnpm sync` e `pnpm test`. Se il codice
 ufficiale è cambiato nei punti modificati, `pnpm sync` si ferma con un errore.
 
