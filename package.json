@@ -1,0 +1,21 @@
+{
+  "name": "oxlint-plugin-stable-hooks",
+  "version": "0.1.0",
+  "private": true,
+  "description": "react-hooks/exhaustive-deps for oxlint, with a configurable list of stable hooks",
+  "license": "MIT",
+  "type": "module",
+  "exports": "./src/index.js",
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "sync": "node scripts/sync-upstream.mjs",
+    "check": "node scripts/sync-upstream.mjs --check",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "eslint-plugin-react-hooks": "7.1.1",
+    "oxlint": "1.98.0"
+  }
+}

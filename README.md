@@ -1,0 +1,86 @@
+# oxlint-plugin-stable-hooks
+
+La regola `exhaustive-deps` ufficiale di React per oxlint, con in più l'opzione
+`stableHooks`: i nomi degli hook che restituiscono valori stabili e che quindi non
+vanno richiesti tra le dipendenze.
+
+## Installazione
+
+Il pacchetto non è pubblicato su npm. Crea l'archivio da questa cartella:
+
+```sh
+pnpm install
+pnpm pack
+```
+
+Poi, nel progetto che lo usa:
+
+```sh
+pnpm add -D /percorso/oxlint-plugin-stable-hooks-0.1.0.tgz
+```
+
+Per usarlo anche in CI, l'archivio deve stare nel repository del progetto.
+
+## Configurazione
+
+In `.oxlintrc.json`:
+
+```json
+{
+  "plugins": ["react"],
+  "jsPlugins": ["oxlint-plugin-stable-hooks"],
+  "rules": {
+    "react/exhaustive-deps": "off",
+    "hooks/exhaustive-deps": ["warn", { "stableHooks": ["useRouter", "useDispatch"] }]
+  }
+}
+```
+
+`"plugins"` sostituisce i plugin attivi di default: se il progetto ha già un elenco, lascia il suo.
+La regola nativa va spenta, altrimenti ogni problema viene segnalato due volte.
+
+Con questa configurazione non serve elencare `router` né `push`:
+
+```jsx
+const router = useRouter();
+const { push } = useRouter();
+
+useEffect(() => {
+  router.refresh();
+  push('/home');
+}, []);
+```
+
+I nomi devono corrispondere esattamente. Un valore stabile già elencato tra le dipendenze
+non viene segnalato. Resta disponibile anche l'opzione ufficiale `additionalHooks`.
+
+## Limiti
+
+- **È stabile tutto ciò che l'hook restituisce.** Con `const [value, setValue] = useAtom()`
+  non viene più segnalato nemmeno `value`: non inserire hook che restituiscono anche dati
+  che cambiano.
+- **Valori di default:** in `const { items = [] } = useFoo()` anche `items` è considerato
+  stabile, benché `[]` sia un nuovo array a ogni render.
+- **Contano solo le chiamate dirette.** Questi valori vengono ancora segnalati:
+  - `const utils = trpc.useUtils()`
+  - `const push = useRouter().push`
+  - `const { push } = router`, anche se `router` è stabile
+- **Commenti `disable`:** quelli per `react-hooks/exhaustive-deps` non valgono per questa
+  regola. Usa `hooks/exhaustive-deps`.
+- **Velocità:** è più lenta della regola nativa. Su 1.500 file piccoli, con la sola regola
+  attiva: circa 0,22 s contro 0,07 s (Apple M1 Pro).
+- I plugin JS di oxlint sono in alpha: ripeti i test quando aggiorni oxlint.
+
+## Sviluppo
+
+```sh
+pnpm test    # test con il vero binario oxlint
+pnpm check   # verifica che la regola sia allineata al pacchetto ufficiale installato
+pnpm sync    # rigenera src/exhaustive-deps.js
+```
+
+`src/exhaustive-deps.js` è generato: non modificarlo a mano. Per aggiornare la regola, alza la
+versione di `eslint-plugin-react-hooks`, poi esegui `pnpm sync` e `pnpm test`. Se il codice
+ufficiale è cambiato nei punti modificati, `pnpm sync` si ferma con un errore.
+
+La regola deriva da `eslint-plugin-react-hooks` (Meta Platforms, licenza MIT).
